@@ -1,7 +1,7 @@
 #version 300 es
+precision highp float;
 
 #line 2 0
-layout(binding = 0)
 uniform sampler2D tex_0;
 
 
