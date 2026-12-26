@@ -18,7 +18,10 @@ jobs:
         with:
           repository: V-Sekai-fire/interactor-taskweft-persona
           path: persona
-      - uses: leanprover-community/install-elan@v1
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: lake build
       - run: lake exe canonical_witness
       - name: "MCP smoke: sample plan reaches, canonicalize sorts"
