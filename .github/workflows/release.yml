@@ -53,7 +53,7 @@ jobs:
         shell: pwsh
         run: |
           $ProgressPreference = 'SilentlyContinue'
-          Invoke-Expression (curl.exe -L https://nixos.org/nix/install) --daemon
+          Invoke-Expression ((curl.exe -L https://nixos.org/nix/install) -join "`n") --daemon
           echo "C:\Users\runneradmin\.nix-profile\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - id: key
         run: |
