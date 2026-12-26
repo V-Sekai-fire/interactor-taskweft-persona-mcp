@@ -4,7 +4,7 @@ open Lake DSL
 package «portrait-guesser» where
   leanOptions := #[⟨`autoImplicit, false⟩]
 
-require LeanSlang from "../../contract-lean-slang"
+require LeanSlang from "vendor/LeanSlang"
 
 lean_lib «PortraitGuesser» where
   srcDir := "."
