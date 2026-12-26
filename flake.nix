@@ -51,23 +51,23 @@
 
       # Place the pinned git packages as path packages and build the server.
       placePackages = ''
-        mkdir -p .lake/packages
-        cp -r ${inputs.persona} .lake/packages/persona
-        cp -r ${inputs.plausible} .lake/packages/plausible
-        cp -r ${inputs.plausible-witness-dag} .lake/packages/plausible-witness-dag
-        chmod -R u+w .lake
-        python3 - <<'PY'
-        import json
-        m = json.load(open("lake-manifest.json"))
-        for p in m["packages"]:
-            if p["type"] == "git":
-                for k in ("url", "rev", "inputRev", "subDir"):
-                    p.pop(k, None)
-                p["type"] = "path"
-                p["dir"] = ".lake/packages/" + p["name"].strip("«»")
-        json.dump(m, open("lake-manifest.json", "w"), indent=1)
-        PY
-      '';
+mkdir -p .lake/packages
+cp -r ${inputs.persona} .lake/packages/persona
+cp -r ${inputs.plausible} .lake/packages/plausible
+cp -r ${inputs.plausible-witness-dag} .lake/packages/plausible-witness-dag
+chmod -R u+w .lake
+python3 - <<'PY'
+import json
+m = json.load(open("lake-manifest.json"))
+for p in m["packages"]:
+    if p["type"] == "git":
+        for k in ("url", "rev", "inputRev", "subDir"):
+            p.pop(k, None)
+        p["type"] = "path"
+        p["dir"] = ".lake/packages/" + p["name"].strip("\u00ab\u00bb")
+json.dump(m, open("lake-manifest.json", "w"), indent=1)
+PY
+'';
 
       persona-mcp = { lib, stdenv, python3, git, lean-bin }:
         stdenv.mkDerivation {
@@ -80,11 +80,12 @@
           };
           nativeBuildInputs = [ python3 git lean-bin pkgs.sccache ];
           buildPhase = ''
+            set -x
             export HOME=$TMPDIR LANG=C.UTF-8
             export SCCACHE_CACHE_SIZE=10G
             mkdir -p sccache-wrap
             for _tool in cc c++; do
-              _real=$(command -v "$_tool")
+              _real=$(command -v "$_tool" || command -v "x86_64-w64-mingw32-$_tool" || true)
               printf '#!/bin/sh\nexec sccache %s "$@"\n' "$_real" > "sccache-wrap/$_tool"
               chmod +x "sccache-wrap/$_tool"
             done
@@ -113,11 +114,13 @@
           };
           nativeBuildInputs = [ python3 git zstd pkgs.sccache ];
           buildPhase = ''
+            set -x
+            echo BUILD_PHASE_START
             export HOME=$TMPDIR LANG=C.UTF-8
             export SCCACHE_CACHE_SIZE=10G
             mkdir -p sccache-wrap
             for _tool in cc c++; do
-              _real=$(command -v "$_tool")
+              _real=$(command -v "$_tool" || command -v "x86_64-w64-mingw32-$_tool" || true)
               printf '#!/bin/sh\nexec sccache %s "$@"\n' "$_real" > "sccache-wrap/$_tool"
               chmod +x "sccache-wrap/$_tool"
             done
