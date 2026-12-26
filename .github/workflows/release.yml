@@ -8,8 +8,8 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
 jobs:
-  build-linux:
-    runs-on: ubuntu-latest
+  build-windows:
+    runs-on: windows-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -17,38 +17,6 @@ jobs:
         with:
           repository: V-Sekai-fire/interactor-taskweft-persona
           path: persona
-      - uses: cachix/install-nix-action@v31
-      - id: key
-        run: |
-          lock=${{ hashFiles('flake.lock') }}
-          echo "key=nix-$RUNNER_OS-$lock" >> "$GITHUB_OUTPUT"
-      - uses: nix-community/cache-nix-action@v6
-        with:
-          primary-key: ${{ steps.key.outputs.key }}-${{ github.sha }}
-          restore-prefixes-first-match: |
-            ${{ steps.key.outputs.key }}-
-            nix-${{ runner.os }}-
-          gc-max-store-size-linux: 8G
-          purge: true
-          purge-prefixes: nix-${{ runner.os }}-
-          purge-created: 0
-          purge-primary-key: never
-      - run: nix build .#persona-mcp-linux --out-link result-linux
-      - name: Test the Linux binary
-        env:
-          PERSONA_ROOT: ${{ github.workspace }}/persona
-        run: nix develop --command sh scripts/release-smoke.sh result-linux/bin/persona-mcp
-      - uses: actions/upload-artifact@v4
-        with:
-          name: persona-mcp-linux
-          path: result-linux/bin/persona-mcp
-          retention-days: 1
-
-  build-windows:
-    runs-on: windows-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
       - name: Install Nix
         shell: bash
         run: |
@@ -72,62 +40,25 @@ jobs:
           purge-primary-key: never
       - run: nix build .#persona-mcp-windows --out-link result-windows
         shell: bash
-      - uses: actions/upload-artifact@v4
-        with:
-          name: persona-mcp-windows
-          path: result-windows/bin/
-          retention-days: 1
-
-  test-windows:
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    needs: build-windows
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: V-Sekai-fire/interactor-taskweft-persona
-          path: persona
-      - uses: actions/download-artifact@v4
-        with:
-          name: persona-mcp-windows
-          path: win-bin
-      - name: Test the Windows binary under GE-Proton
+      - name: Test the Windows binary
         env:
           PERSONA_ROOT: ${{ github.workspace }}/persona
-        run: |
-          curl -sSfL -o /tmp/proton-ge.tar.gz \
-            https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-20/GE-Proton11-20-x86_64.tar.gz
-          mkdir -p /tmp/proton-ge && tar -xf /tmp/proton-ge.tar.gz -C /tmp/proton-ge --strip-components=1
-          Xvfb :99 &
-          export DISPLAY=:99 STEAM_COMPAT_DATA_PATH=/tmp/proton-prefix
-          PROTON=/tmp/proton-ge/proton sh scripts/release-smoke.sh win-bin/persona-mcp-windows.exe
-
-  publish:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    needs: [build-linux, test-windows]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: persona-mcp-linux
-          path: out
-      - uses: actions/download-artifact@v4
-        with:
-          name: persona-mcp-windows
-          path: out
+        shell: bash
+        run: sh scripts/release-smoke.sh result-windows/bin/persona-mcp-windows.exe
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
           set -eu
           when=$(git show -s --format=%ct)
           stamp=$(date -u -d @"$when" +%Y%m%d%H%M%S)
           tag="v0.0.0-$stamp-${GITHUB_SHA:0:12}"
-          mv out/persona-mcp out/persona-mcp-linux
+          mkdir out
+          cp -L result-windows/bin/persona-mcp-windows.exe out/
+          cp -L result-windows/bin/*.dll out/ 2>/dev/null || true
           (cd out && sha256sum * > SHA256SUMS)
           gh release create "$tag" --target "$GITHUB_SHA" \
             --title "persona-mcp $tag" \
-            --notes "Linux and Windows 64 builds, tested on Linux (Windows under GE-Proton)." \
+            --notes "Windows 64 build." \
             out/*

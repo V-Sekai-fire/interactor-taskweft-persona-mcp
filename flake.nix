@@ -165,14 +165,11 @@ PY
         '';
       };
       packages.${system} = {
-        persona-mcp-linux = pkgs.callPackage persona-mcp {
-          lean-bin = lean-bin (pkgs // { srcUrl = inputs.lean-toolchain; });
-        };
         persona-mcp-windows = pkgs.pkgsCross.mingwW64.callPackage persona-mcp-windows {
           leanSrc = inputs.lean-toolchain-windows;
         };
-        default = pkgs.callPackage persona-mcp {
-          lean-bin = lean-bin (pkgs // { srcUrl = inputs.lean-toolchain; });
+        default = pkgs.pkgsCross.mingwW64.callPackage persona-mcp-windows {
+          leanSrc = inputs.lean-toolchain-windows;
         };
       };
     };
