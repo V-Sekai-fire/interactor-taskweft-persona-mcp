@@ -21,7 +21,8 @@ jobs:
         shell: bash
         run: |
           curl --proto '=https' --tlsv1.2 -sSf -L -o /tmp/nix-install.sh https://install.determinate.systems/nix
-          python -c "import pty,sys; pty.spawn(['bash','/tmp/nix-install.sh'])"
+          sed -i -E 's/^set -[a-z]*u/set +u/' /tmp/nix-install.sh
+          bash /tmp/nix-install.sh
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/state/nix/profile/bin" >> "$GITHUB_PATH"
       - id: key
