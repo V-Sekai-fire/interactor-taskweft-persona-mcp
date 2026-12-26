@@ -11,6 +11,7 @@ The planner is a library here, not a reference: the server calls `Persona.Jsonld
 - `plan_jsonld` — plan a problem (JSON-LD text) against one domain, or a list of domains composed in order.
 - `plan_file` — plan a problem file against a domain file in the persona checkout.
 - `sample_plan` — plan the bundled campus sample.
+- `atelier_character` — plan the atelier character domain for the petite starter construction, uncensored.
 - `next_step` — plan as `plan_jsonld`, then return the first step whose action is not in `done`.
 - `canonicalize` — canonicalize JSON text per RFC 8785.
 - `list_documents` — list the domain and problem JSON-LD files shipped in the persona checkout.

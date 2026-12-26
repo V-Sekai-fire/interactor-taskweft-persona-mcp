@@ -108,6 +108,7 @@ def callTool (name : String) (args : Json) : IO Json := do
   | "plan_jsonld" => pure (planJson (domainsOf args) (strOf args "problem"))
   | "plan_file" => planFiles (strOf args "domain") (strOf args "problem")
   | "sample_plan" => planFiles "domains/campus-sample.jsonld" "problems/campus-sample.jsonld"
+  | "atelier_character" => planFiles "domains/atelier-character.jsonld" "problems/atelier-character.jsonld"
   | "next_step" => nextStep args
   | "canonicalize" =>
     match Canonical.canonicalizeText (strOf args "text") with
@@ -130,6 +131,7 @@ def toolsJson : Json :=
   , tool "plan_file" "Plan a problem file against a domain file in the persona checkout (paths relative to the checkout, or absolute). Returns the plan document, or a refusal by name." [("domain", string), ("problem", string)] ["domain", "problem"]
   , tool "sample_plan" "Plan the bundled campus sample (domains/campus-sample.jsonld, problems/campus-sample.jsonld) and return its plan document." [] []
   , tool "next_step" "Plan as plan_jsonld, then return the first step whose action is not in `done` (action names already settled). Returns {next, done, plan}." [("domains", domains), ("problem", string), ("done", Json.mkObj [("type", Json.str "array"), ("items", Json.mkObj [("type", Json.str "string")])])] ["domains", "problem"]
+  , tool "atelier_character" "Plan the atelier character domain (domains/atelier-character.jsonld) for the petite starter construction: a finished exported character at the sheer exposure tier, uncensored. Returns the plan document, or a refusal by name." [] []
   , tool "canonicalize" "Canonicalize JSON text per RFC 8785 and return the canonical string. Numbers go through the Godot float codec (grisu2 shortest digits, num_real integer branch); keys sort by UTF-16 code unit." [("text", string)] ["text"]
   , tool "list_documents" "List the domain and problem JSON-LD files shipped in the persona checkout." [] []
   ].toArray)
