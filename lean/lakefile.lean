@@ -11,3 +11,6 @@ lean_lib «PortraitGuesser» where
 
 @[default_target] lean_exe «emit_fingerprint» where
   root := `EmitFingerprint
+
+@[default_target] lean_exe «emit_fingerprint_frag» where
+  root := `EmitFingerprintFrag

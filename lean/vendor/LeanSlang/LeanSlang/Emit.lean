@@ -34,6 +34,7 @@ def emitSemantic : Semantic → String
   | .svDispatchThreadId => "SV_DispatchThreadID"
   | .svGroupThreadId    => "SV_GroupThreadID"
   | .svGroupId          => "SV_GroupID"
+  | .svTarget           => "SV_Target"
   | .none               => ""
 
 /-- Emit a function-parameter binding. -/
@@ -145,8 +146,9 @@ partial def emitStmt : Nat → SlangStmt → String
 /-! ## Function attributes / declarations / module -/
 
 def emitFnAttr : FnAttr → String
-  | .shaderCompute        => "[shader(\"compute\")]"
-  | .numthreads x y z     =>
+  | .shaderCompute => "[shader(\"compute\")]"
+  | .shaderFragment => "[shader(\"fragment\")]"
+  | .numthreads x y z =>
       "[numthreads(" ++ toString x ++ ", " ++ toString y ++ ", " ++ toString z ++ ")]"
 
 def emitFunction (f : SlangFunctionDecl) : String :=

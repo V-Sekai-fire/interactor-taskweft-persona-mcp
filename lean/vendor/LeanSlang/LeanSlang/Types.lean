@@ -44,6 +44,7 @@ inductive Semantic
   | svDispatchThreadId
   | svGroupThreadId
   | svGroupId
+  | svTarget
   | none
 deriving Repr, BEq, Inhabited
 

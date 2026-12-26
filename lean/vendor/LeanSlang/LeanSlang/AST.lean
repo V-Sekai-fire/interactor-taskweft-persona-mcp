@@ -107,6 +107,7 @@ def SlangStmt.ifNoElse (cond : SlangExpr) (thenS : List SlangStmt) : SlangStmt :
 /-- Function attribute. -/
 inductive FnAttr
   | shaderCompute
+  | shaderFragment
   | numthreads (x y z : Nat)
 deriving BEq, Inhabited
 

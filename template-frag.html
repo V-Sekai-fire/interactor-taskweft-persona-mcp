@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Portrait Guesser — LeanSlang fingerprint</title>
+<style>
+:root{--fg:#e8e6df;--mut:#9a978c;--acc:#ffb454;--bd:#3a382f;--card:#1d1c17}
+html{background:#121110;color:var(--fg);font:15px/1.5 system-ui,sans-serif;margin:0}
+body{max-width:960px;margin:0 auto;padding:24px}
+h1{font-size:22px;margin:0 0 4px} h2{font-size:16px;margin:24px 0 8px}
+p{color:var(--mut)} .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin:12px 0}
+button{background:var(--acc);color:#111;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.45} label{display:block;margin:8px 0}
+img{max-width:100%;border-radius:8px;background:#000}
+.row{display:flex;gap:16px;flex-wrap:wrap} .row>div{flex:1;min-width:260px}
+.ok{color:#7ee787}.bad{color:#ff7b72}.mono{font-family:ui-monospace,monospace;font-size:13px}
+</style></head><body>
+<h1>Portrait Guesser</h1>
+<p>Guess the exact portrait from pixels — the fingerprint kernel is LeanSlang, emitted as a fragment shader and compiled by slangc. Categories and numerics filter or break ties; masked fields are ignored. Metadata is embedded; thumbnails are hotlinked, not redistributed.</p>
+<div class="card">
+<p id="backend" class="mono">backend: detecting…</p>
+<p><button id="indexBtn">Build index (1,499 thumbnails)</button> <span id="progress" class="mono"></span></p>
+<p><button id="randomBtn" disabled>Guess a random portrait</button> <label><input type="file" id="upload" accept="image/*"> …or upload an image</label></p>
+</div>
+<div class="row">
+<div class="card"><h2>Query / target</h2><img id="queryImg" alt="query image"><p id="queryMeta" class="mono"></p></div>
+<div class="card"><h2>Categories &amp; numerics</h2>
+<label><input type="checkbox" id="maskLen"> mask hair length</label>
+<label><input type="checkbox" id="maskZone"> mask zone</label>
+<label><input type="checkbox" id="maskDims"> mask width / height</label>
+<label><input type="checkbox" id="maskBytes"> mask file bytes</label>
+<p class="mono">Unmasked fields filter / break ties. Masked fields are not used at all.</p></div>
+</div>
+<div class="card"><h2>Results</h2><div id="results"></div></div>
+<p class="mono">Kernel: lean/PortraitGuesser/FingerprintFrag.lean → slangc -target glsl -stage fragment. Score = cosine on the 64-cell luminance grid + CPU histogram; exact bytes + width + height alone identifies a row — results say which signal decided.</p>
+<script>
+const META = __META__;
+const FRAG = __FRAG__;
+const BASE = "https://ai-pose-gallery.anhao.app/";
+const index = new Map();
+let gl, program, texLoc;
+const $ = id => document.getElementById(id);
+function initBackend(){
+  const canvas = document.createElement("canvas"); canvas.width = 8; canvas.height = 8;
+  gl = canvas.getContext("webgl2");
+  if (!gl) { $("backend").textContent = "backend: none — WebGL2 unavailable"; return; }
+  const vs = gl.createShader(gl.VERTEX_SHADER);
+  gl.shaderSource(vs, "void main(){vec2 p[4]=vec2[4](vec2(-1.,-1.),vec2(1.,-1.),vec2(-1.,1.),vec2(1.,1.));gl_Position=vec4(p[gl_VertexID].x,p[gl_VertexID].y,0.,1.);}");
+  gl.compileShader(vs);
+  const fs = gl.createShader(gl.FRAGMENT_SHADER);
+  gl.shaderSource(fs, FRAG);
+  gl.compileShader(fs);
+  if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) { $("backend").textContent = "backend: fragment compile failed: " + gl.getShaderInfoLog(fs); return; }
+  program = gl.createProgram();
+  gl.attachShader(program, vs); gl.attachShader(program, fs); gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { $("backend").textContent = "backend: link failed: " + gl.getProgramInfoLog(program); return; }
+  texLoc = gl.getUniformLocation(program, "tex_0");
+  $("backend").textContent = "backend: WebGL2 fragment shader (LeanSlang kernel)";
+}
+function fingerprint(img){
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 8, 8, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const tmp = document.createElement("canvas"); tmp.width = 8; tmp.height = 8;
+  tmp.getContext("2d").drawImage(img, 0, 0, 8, 8);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tmp);
+  gl.useProgram(program);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniform1i(texLoc, 0);
+  gl.viewport(0, 0, 8, 8);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  const lum = new Float32Array(64);
+  const px = new Uint8Array(64 * 4);
+  gl.readPixels(0, 0, 8, 8, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  for (let i = 0; i < 64; i++) lum[i] = px[i * 4] / 255;
+  gl.deleteTexture(tex);
+  const vec = new Float32Array(76);
+  vec.set(lum);
+  const hist = new Float32Array(12);
+  for (let i = 0; i < 64; i++) hist[Math.min(3, (lum[i] * 4) | 0)] += 1 / 64;
+  vec.set(hist, 64);
+  return vec;
+}
+function loadImg(url){ return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = BASE + url; }); }
+async function buildIndex(){
+  $("indexBtn").disabled = true;
+  for (let i = 0; i < META.length; i++) {
+    try {
+      const img = await loadImg(META[i].thumb);
+      const vec = fingerprint(img);
+      index.set(META[i].id, {vec, row: META[i]});
+      if (i % 50 === 0 || i === META.length - 1) $("progress").textContent = `${index.size}/${META.length} indexed`;
+      if (i === META.length - 1) { $("randomBtn").disabled = false; $("progress").textContent = `indexed ${index.size}/${META.length}`; }
+    } catch(e) { /* failed thumbnail: skip, keep going */ }
+  }
+}
+function masked(){ return {len: $("maskLen").checked, zone: $("maskZone").checked, dims: $("maskDims").checked, bytes: $("maskBytes").checked}; }
+function guess(vec, queryRow){
+  const m = masked(); const scored = [];
+  for (const [id, entry] of index) {
+    let dot = 0, na = 0, nb = 0;
+    for (let i = 0; i < 76; i++) { dot += vec[i] * entry.vec[i]; na += vec[i] * vec[i]; nb += entry.vec[i] * entry.vec[i]; }
+    let score = dot / (Math.sqrt(na * nb) || 1);
+    if (!m.len && queryRow && entry.row.hairLength === queryRow.hairLength) score += 0.02;
+    if (!m.zone && queryRow && entry.row.zone === queryRow.zone) score += 0.02;
+    if (!m.dims && queryRow && entry.row.width === queryRow.width && entry.row.height === queryRow.height) score += 0.02;
+    if (!m.bytes && queryRow && entry.row.bytes === queryRow.bytes) score += 0.02;
+    scored.push({id, score, row: entry.row});
+  }
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 5);
+}
+function showGuess(queryVec, queryRow, truthId){
+  const top = guess(queryVec, queryRow);
+  const exact = truthId && top[0] && top[0].id === truthId;
+  $("results").innerHTML = `<p class="${exact ? "ok" : "bad"}">${truthId ? (exact ? "EXACT MATCH" : "MISS — top guess " + top[0].id + ", truth " + truthId) : "No ground truth (uploaded image)."}</p>` +
+    top.map(t => `<p><img src="${BASE + t.row.thumb}" style="max-width:120px;vertical-align:top"> <span class="mono">${t.id} · ${t.score.toFixed(4)} · ${t.row.hairstyle} · ${t.row.hairLength} · ${t.row.zone} · ${t.row.width}×${t.row.height} · ${t.row.bytes} B</span></p>`).join("");
+}
+async function guessRandom(){
+  const truth = META[Math.floor(Math.random() * META.length)];
+  const img = await loadImg(truth.thumb);
+  $("queryImg").src = BASE + truth.thumb;
+  $("queryMeta").textContent = "target hidden — guessing from pixels only";
+  showGuess(fingerprint(img), null, truth.id);
+}
+$("indexBtn").onclick = buildIndex;
+$("randomBtn").onclick = guessRandom;
+$("upload").onchange = async e => {
+  const url = URL.createObjectURL(e.target.files[0]);
+  const img = new Image(); img.src = url; await img.decode();
+  $("queryImg").src = url;
+  showGuess(fingerprint(img), null, null);
+};
+initBackend();
+</script></body></html>

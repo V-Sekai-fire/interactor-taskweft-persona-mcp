@@ -6,7 +6,7 @@
    "name": "LeanSlang",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
-   "dir": "../../contract-lean-slang",
+   "dir": "vendor/LeanSlang",
    "configFile": "lakefile.lean"}],
  "name": "«portrait-guesser»",
  "lakeDir": ".lake",
