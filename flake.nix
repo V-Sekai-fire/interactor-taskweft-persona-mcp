@@ -78,9 +78,20 @@
             filter = path: _:
               !(builtins.elem (baseNameOf path) [ "flake.nix" "flake.lock" ".github" ]);
           };
-          nativeBuildInputs = [ python3 git lean-bin ];
+          nativeBuildInputs = [ python3 git lean-bin pkgs.sccache ];
           buildPhase = ''
             export HOME=$TMPDIR LANG=C.UTF-8
+            export SCCACHE_CACHE_SIZE=10G
+            mkdir -p sccache-wrap
+            for _tool in cc c++; do
+              _real=$(command -v "$_tool")
+              printf '#!/bin/sh\nexec sccache %s "$@"\n' "$_real" > "sccache-wrap/$_tool"
+              chmod +x "sccache-wrap/$_tool"
+            done
+            export PATH=$PWD/sccache-wrap:$PATH
+            export LEAN_CC=cc
+            export CC=cc
+            export CXX=c++
             ${placePackages}
             lake build persona-mcp
           '';
@@ -100,9 +111,20 @@
             filter = path: _:
               !(builtins.elem (baseNameOf path) [ "flake.nix" "flake.lock" ".github" ]);
           };
-          nativeBuildInputs = [ python3 git zstd ];
+          nativeBuildInputs = [ python3 git zstd pkgs.sccache ];
           buildPhase = ''
             export HOME=$TMPDIR LANG=C.UTF-8
+            export SCCACHE_CACHE_SIZE=10G
+            mkdir -p sccache-wrap
+            for _tool in cc c++; do
+              _real=$(command -v "$_tool")
+              printf '#!/bin/sh\nexec sccache %s "$@"\n' "$_real" > "sccache-wrap/$_tool"
+              chmod +x "sccache-wrap/$_tool"
+            done
+            export PATH=$PWD/sccache-wrap:$PATH
+            export LEAN_CC=cc
+            export CC=cc
+            export CXX=c++
             mkdir -p lean-dist
             if [ -d "${leanSrc}" ]; then cp -r "${leanSrc}" lean-dist; else tar -I ${zstd}/bin/zstd -xf "${leanSrc}" -C lean-dist; fi
             chmod -R u+w lean-dist
@@ -121,7 +143,23 @@
     in
     {
       devShells.${system}.default = pkgs.mkShell {
-        buildInputs = [ (lean-bin (pkgs // { srcUrl = inputs.lean-toolchain; })) pkgs.git pkgs.python3 ];
+        buildInputs = [ (lean-bin (pkgs // { srcUrl = inputs.lean-toolchain; })) pkgs.git pkgs.python3 pkgs.sccache ];
+        shellHook = ''
+          export SCCACHE_CACHE_SIZE=''${SCCACHE_CACHE_SIZE:-10G}
+          # leanc takes LEAN_CC as a single path, so sccache goes through a
+          # `cc`/`c++` wrapper shim ahead of the real compiler on PATH.
+          _sccache_wrap=$HOME/.cache/sccache-wrap
+          mkdir -p "$_sccache_wrap"
+          for _tool in cc c++; do
+            _real=$(command -v "$_tool")
+            printf '#!/bin/sh\nexec sccache %s "$@"\n' "$_real" > "$_sccache_wrap/$_tool"
+            chmod +x "$_sccache_wrap/$_tool"
+          done
+          export PATH="$_sccache_wrap:$PATH"
+          export LEAN_CC=cc
+          export CC=cc
+          export CXX=c++
+        '';
       };
       packages.${system} = {
         persona-mcp-linux = pkgs.callPackage persona-mcp {
