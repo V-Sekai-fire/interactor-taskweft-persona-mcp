@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+title: interactor-taskweft-persona-mcp
+message: If you use this software, please cite it as below.
+type: software
+license: MIT
+authors:
+  - family-names: Lee
+    given-names: K. S. Ernest (iFire)
+    orcid: https://orcid.org/0000-0001-7772-8085
+repository-code: https://github.com/V-Sekai-fire/interactor-taskweft-persona-mcp
+abstract: >-
+  An MCP server, in Lean over stdio, for interactor-taskweft-persona: it
+  plans through Persona.Jsonld.planOf and canonicalizes every answer per
+  RFC 8785, with numbers through the Godot float codec.

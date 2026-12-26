@@ -1,0 +1,32 @@
+name: test
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'release' && github.ref != 'refs/heads/main' }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: V-Sekai-fire/interactor-taskweft-persona
+          path: persona
+      - uses: leanprover-community/install-elan@v1
+      - run: lake build
+      - run: lake exe canonical_witness
+      - name: "MCP smoke: sample plan reaches, canonicalize sorts"
+        env:
+          PERSONA_ROOT: ${{ github.workspace }}/persona
+        run: |
+          printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"sample_plan","arguments":{}}}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"canonicalize","arguments":{"text":"{\"b\":1,\"a\":2}"}}}' \
+            | .lake/build/bin/persona-mcp > /tmp/out.jsonl
+          python3 scripts/smoke.py
