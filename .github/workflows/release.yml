@@ -22,7 +22,10 @@ jobs:
         run: |
           curl --proto '=https' --tlsv1.2 -sSf -L -o /tmp/nix-install.sh https://install.determinate.systems/nix
           sed -i -E 's/^set -[a-z]*u/set +u/' /tmp/nix-install.sh
-          bash /tmp/nix-install.sh
+          mkdir -p /tmp/shim
+          printf '#!/bin/sh\nif [ "$1" = "-s" ]; then echo MINGW64; else exec /usr/bin/uname "$@"; fi\n' > /tmp/shim/uname
+          chmod +x /tmp/shim/uname
+          PATH="/tmp/shim:$PATH" bash /tmp/nix-install.sh
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/state/nix/profile/bin" >> "$GITHUB_PATH"
       - id: key
