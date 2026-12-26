@@ -24,7 +24,7 @@ jobs:
         env:
           PERSONA_ROOT: ${{ github.workspace }}/persona
         shell: bash
-        run: sh scripts/release-smoke.sh .lake/build/bin/persona-mcp-windows.exe
+        run: sh scripts/release-smoke.sh .lake/build/bin/persona-mcp.exe
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,7 +35,7 @@ jobs:
           stamp=$(date -u -d @"$when" +%Y%m%d%H%M%S)
           tag="v0.0.0-$stamp-${GITHUB_SHA:0:12}"
           mkdir out
-          cp -L .lake/build/bin/persona-mcp-windows.exe out/
+          cp -L .lake/build/bin/persona-mcp.exe out/persona-mcp-windows.exe
           cp -L .lake/build/bin/*.dll out/ 2>/dev/null || true
           (cd out && sha256sum * > SHA256SUMS)
           gh release create "$tag" --target "$GITHUB_SHA" \
