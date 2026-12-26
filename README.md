@@ -17,12 +17,13 @@ The planner is a library here, not a reference: the server calls `Persona.Jsonld
 
 ## Build and run
 
-Lean comes from elan; the `lean-toolchain` file pins v4.34.1. The server requires the persona package from git, pinned at its main HEAD.
+The toolchain comes from the flake's devShell: lean and lake are the
+4.34.1 release binaries (the `lean-toolchain` pin), with git and python3.
 
 ```
-lake build
-lake exe canonical_witness   # RFC 8785 gate: Appendix B vectors, positive and negative controls
-PERSONA_ROOT=<checkout of V-Sekai-fire/interactor-taskweft-persona> lake exe persona-mcp
+nix develop --command lake build
+nix develop --command lake exe canonical_witness   # RFC 8785 gate: Appendix B vectors, positive and negative controls
+nix develop --command sh -c 'PERSONA_ROOT=<checkout of V-Sekai-fire/interactor-taskweft-persona> lake exe persona-mcp'
 ```
 
 `PERSONA_ROOT` locates the checkout for the file tools (`plan_file`, `sample_plan`, `list_documents`); when unset, the checkout next to this repo is used, then any ancestor directory containing `lakefile.lean` and `domains/`. `plan_jsonld`, `next_step` and `canonicalize` need no checkout.

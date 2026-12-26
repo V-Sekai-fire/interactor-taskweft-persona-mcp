@@ -3,7 +3,7 @@
 import json
 import sys
 
-lines = [json.loads(line) for line in open("/tmp/out.jsonl") if line.strip()]
+lines = [json.loads(line) for line in sys.stdin if line.strip()]
 if len(lines) != 2:
     sys.exit(f"expected 2 responses, got {len(lines)}")
 sample = lines[0]["result"]["structuredContent"]
