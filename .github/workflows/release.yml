@@ -17,40 +17,14 @@ jobs:
         with:
           repository: V-Sekai-fire/interactor-taskweft-persona
           path: persona
-      - name: Install Nix
+      - name: Build the Windows binary
         shell: bash
-        run: |
-          curl --proto '=https' --tlsv1.2 -sSf -L -o /tmp/nix-install.sh https://install.determinate.systems/nix
-          sed -i -E 's/^set -[a-z]*u/set +u/' /tmp/nix-install.sh
-          mkdir -p /tmp/shim
-          printf '#!/bin/sh\nif [ "$1" = "-s" ]; then echo MINGW64; else exec /usr/bin/uname "$@"; fi\n' > /tmp/shim/uname
-          chmod +x /tmp/shim/uname
-          PATH="/tmp/shim:$PATH" bash /tmp/nix-install.sh
-          echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
-          echo "$HOME/.local/state/nix/profile/bin" >> "$GITHUB_PATH"
-      - id: key
-        run: |
-          lock=${{ hashFiles('flake.lock') }}
-          echo "key=nix-$RUNNER_OS-$lock" >> "$GITHUB_OUTPUT"
-        shell: bash
-      - uses: nix-community/cache-nix-action@v6
-        with:
-          primary-key: ${{ steps.key.outputs.key }}-${{ github.sha }}
-          restore-prefixes-first-match: |
-            ${{ steps.key.outputs.key }}-
-            nix-${{ runner.os }}-
-          gc-max-store-size-linux: 8G
-          purge: true
-          purge-prefixes: nix-${{ runner.os }}-
-          purge-created: 0
-          purge-primary-key: never
-      - run: nix build .#persona-mcp-windows --out-link result-windows
-        shell: bash
+        run: sh scripts/build-windows.sh
       - name: Test the Windows binary
         env:
           PERSONA_ROOT: ${{ github.workspace }}/persona
         shell: bash
-        run: sh scripts/release-smoke.sh result-windows/bin/persona-mcp-windows.exe
+        run: sh scripts/release-smoke.sh .lake/build/bin/persona-mcp-windows.exe
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,8 +35,8 @@ jobs:
           stamp=$(date -u -d @"$when" +%Y%m%d%H%M%S)
           tag="v0.0.0-$stamp-${GITHUB_SHA:0:12}"
           mkdir out
-          cp -L result-windows/bin/persona-mcp-windows.exe out/
-          cp -L result-windows/bin/*.dll out/ 2>/dev/null || true
+          cp -L .lake/build/bin/persona-mcp-windows.exe out/
+          cp -L .lake/build/bin/*.dll out/ 2>/dev/null || true
           (cd out && sha256sum * > SHA256SUMS)
           gh release create "$tag" --target "$GITHUB_SHA" \
             --title "persona-mcp $tag" \

@@ -18,14 +18,19 @@ The planner is a library here, not a reference: the server calls `Persona.Jsonld
 
 ## Build and run
 
-The toolchain comes from the flake's devShell: lean and lake are the
-4.34.1 release binaries (the `lean-toolchain` pin), with git and python3.
+The toolchain is the pinned Lean 4.34.1 release binary (the `lean-toolchain`
+pin), fetched by `scripts/setup-lean.sh`, with git and python3.
 
 ```
-nix develop --command lake build
-nix develop --command lake exe canonical_witness   # RFC 8785 gate: Appendix B vectors, positive and negative controls
-nix develop --command sh -c 'PERSONA_ROOT=<checkout of V-Sekai-fire/interactor-taskweft-persona> lake exe persona-mcp'
+. ./scripts/setup-lean.sh linux
+./scripts/place-packages.sh
+lake build
+lake exe canonical_witness   # RFC 8785 gate: Appendix B vectors, positive and negative controls
+PERSONA_ROOT=<checkout of V-Sekai-fire/interactor-taskweft-persona> lake exe persona-mcp
 ```
+
+Windows 64 builds natively with `scripts/build-windows.sh` (the Lean Windows
+release, with its bundled mingw on PATH).
 
 `PERSONA_ROOT` locates the checkout for the file tools (`plan_file`, `sample_plan`, `list_documents`); when unset, the checkout next to this repo is used, then any ancestor directory containing `lakefile.lean` and `domains/`. `plan_jsonld`, `next_step` and `canonicalize` need no checkout.
 
