@@ -20,9 +20,21 @@ jobs:
           repository: V-Sekai-fire/interactor-taskweft-persona
           path: persona
       - uses: cachix/install-nix-action@v31
+      - id: key
+        run: |
+          lock=${{ hashFiles('flake.lock') }}
+          echo "key=nix-$RUNNER_OS-$lock" >> "$GITHUB_OUTPUT"
       - uses: nix-community/cache-nix-action@v6
         with:
-          key: nix-${{ runner.os }}-${{ hashFiles('flake.lock') }}
+          primary-key: ${{ steps.key.outputs.key }}-${{ github.sha }}
+          restore-prefixes-first-match: |
+            ${{ steps.key.outputs.key }}-
+            nix-${{ runner.os }}-
+          gc-max-store-size-linux: 8G
+          purge: true
+          purge-prefixes: nix-${{ runner.os }}-
+          purge-created: 0
+          purge-primary-key: never
       - run: nix develop --command lake build
       - run: nix develop --command lake exe canonical_witness
       - name: "MCP smoke: sample plan reaches, canonicalize sorts"
