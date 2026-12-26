@@ -50,11 +50,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install Nix
-        shell: pwsh
+        shell: bash
         run: |
-          $ProgressPreference = 'SilentlyContinue'
-          & ([scriptblock]::Create((curl.exe -L https://nixos.org/nix/install) -join "`n")) --daemon
-          echo "C:\Users\runneradmin\.nix-profile\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          curl -fsSL https://nixos.org/nix/install | sh -s -- --daemon
+          echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
       - id: key
         run: |
           lock=${{ hashFiles('flake.lock') }}
