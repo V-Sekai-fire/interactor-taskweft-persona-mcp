@@ -20,7 +20,8 @@ jobs:
       - name: Install Nix
         shell: bash
         run: |
-          curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh
+          curl --proto '=https' --tlsv1.2 -sSf -L -o /tmp/nix-install.sh https://install.determinate.systems/nix
+          bash /tmp/nix-install.sh
           echo "$HOME/.nix-profile/bin" >> "$GITHUB_PATH"
           echo "$HOME/.local/state/nix/profile/bin" >> "$GITHUB_PATH"
       - id: key
