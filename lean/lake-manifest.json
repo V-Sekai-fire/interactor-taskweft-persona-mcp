@@ -1,0 +1,13 @@
+{"version": "1.2.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "LeanSlang",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../../contract-lean-slang",
+   "configFile": "lakefile.lean"}],
+ "name": "«portrait-guesser»",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}
